@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OS Nexus - Operating System Simulator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #ffffff;
+            --secondary: rgba(255, 255, 255, 0.8);
+            --success: #ffffff;
+            --danger: #ffffff;
+            --dark: #0a0e27;
+            --card: rgba(255, 255, 255, 0.15);
+            --text: #ffffff;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-attachment: fixed;
+            color: var(--text);
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1920') center/cover;
+            opacity: 0.15;
+            z-index: -1;
+            animation: bgPulse 20s ease-in-out infinite;
+        }
+        
+        @keyframes bgPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(0); }
+        }
+        
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px var(--primary); }
+            50% { box-shadow: 0 0 40px var(--primary), 0 0 60px var(--primary); }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .login-page {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .login-page.show {
+            display: flex;
+        }
+        
+        .login-box {
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            text-align: center;
+            max-width: 450px;
+            width: 100%;
+            border: 2px solid rgba(255,255,255,0.3);
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .login-box h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            color: white;
+            text-shadow: 0 0 20px rgba(255,255,255,0.5);
+        }
+        
+        .login-box p {
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+        
+        .login-box input {
+            width: 100%;
+            padding: 15px;
+            margin: 12px 0;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .login-box input:focus {
+            outline: none;
+            border-color: white;
+            box-shadow: 0 0 20px rgba(255,255,255,0.5);
+        }
+        
+        .login-box button {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 15px;
+            transition: all 0.3s;
+        }
+        
+        .login-box button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.3);
+        }
+        
+        #dashboard { display: block; }
+        
+        .sidebar {
+            width: 280px;
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            padding: 30px 20px;
+            border-right: 1px solid rgba(255,255,255,0.1);
+            animation: slideIn 0.5s ease;
+            overflow-y: auto;
+        }
+        
+        .logo {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 40px;
+            text-align: center;
+            animation: glow 2s ease-in-out infinite;
+        }
+        
+        .sidebar nav a {
+            display: block;
+            padding: 15px 20px;
+            color: #94a3b8;
+            text-decoration: none;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+        
+        .sidebar nav a:hover {
+            background: rgba(0,212,255,0.1);
+            border-color: var(--primary);
+            transform: translateX(5px);
+        }
+        
+        .sidebar nav a.active {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,212,255,0.3);
+        }
+        
+        .sidebar-footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        #themeToggle {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        
+        #themeToggle:hover {
+            background: rgba(255,255,255,0.1);
+            transform: scale(1.05);
+        }
+        
+        .logout {
+            display: block;
+            text-align: center;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            padding: 10px;
+            font-size: 14px;
+        }
+        
+        .main-content {
+            margin-left: 280px;
+            padding: 40px;
+            min-height: 100vh;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            animation: fadeIn 1s ease;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            color: var(--primary);
+            text-shadow: 0 0 20px rgba(255,255,255,0.5);
+        }
+        
+        #exportPDF {
+            padding: 12px 25px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        #exportPDF:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .module { display: none; }
+        .module.active { display: block; animation: fadeIn 0.6s ease; }
+        
+        .controls {
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            border: 1px solid rgba(255,255,255,0.1);
+            animation: fadeIn 0.8s ease;
+        }
+        
+        .controls select, .controls input {
+            padding: 12px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: var(--text);
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .controls select:focus, .controls input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0,212,255,0.3);
+        }
+        
+        .controls button {
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .controls button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,212,255,0.4);
+        }
+        
+        #processInputs, #blockInputs, #memProcessInputs {
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+            animation: fadeIn 1s ease;
+        }
+        
+        .process-input, .block-input, .mem-process-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .process-input input, .block-input input, .mem-process-input input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: var(--text);
+            transition: all 0.3s;
+        }
+        
+        .process-input input:focus, .block-input input:focus, .mem-process-input input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0,212,255,0.3);
+        }
+        
+        .results {
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            animation: fadeIn 1.2s ease;
+        }
+        
+        .results h3 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            text-shadow: 0 0 15px rgba(255,255,255,0.5);
+        }
+        
+        .gantt-chart {
+            margin: 25px 0;
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+        
+        .gantt-bar {
+            display: inline-block;
+            padding: 15px 20px;
+            background: rgba(255,255,255,0.25);
+            color: white;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-right: 2px solid var(--dark);
+            min-width: 80px;
+            font-weight: bold;
+            animation: slideIn 0.5s ease;
+            transition: all 0.3s;
+        }
+        
+        .gantt-bar:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0,212,255,0.5);
+        }
+        
+        .gantt-bar:nth-child(even) {
+            background: rgba(255,255,255,0.35);
+        }
+        
+        .gantt-timeline {
+            display: flex;
+            margin-top: 8px;
+        }
+        
+        .gantt-time {
+            min-width: 80px;
+            text-align: center;
+            font-size: 13px;
+            color: rgba(255,255,255,0.8);
+            font-weight: bold;
+        }
+        
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+            animation: fadeIn 1s ease;
+        }
+        
+        .results-table th, .results-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .results-table th {
+            background: rgba(255,255,255,0.25);
+            color: white;
+            font-weight: bold;
+        }
+        
+        .results-table tr {
+            transition: all 0.3s;
+        }
+        
+        .results-table tr:hover {
+            background: rgba(255,255,255,0.1);
+            transform: scale(1.02);
+        }
+        
+        .memory-visual {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 25px 0;
+        }
+        
+        .memory-block {
+            padding: 20px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            text-align: center;
+            min-width: 120px;
+            transition: all 0.3s;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        .memory-block:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,212,255,0.3);
+        }
+        
+        .memory-block.allocated {
+            background: rgba(255,255,255,0.3);
+            color: white;
+            font-weight: bold;
+            border-color: rgba(255,255,255,0.5);
+        }
+        
+        .memory-block.free {
+            background: rgba(255,255,255,0.05);
+            border-style: dashed;
+        }
+        
+        .page-steps {
+            overflow-x: auto;
+            margin: 25px 0;
+            white-space: nowrap;
+            padding: 10px 0;
+        }
+        
+        .page-step {
+            display: inline-block;
+            margin: 15px;
+            text-align: center;
+            vertical-align: top;
+            animation: fadeIn 0.6s ease;
+        }
+        
+        .page-frame {
+            width: 60px;
+            height: 60px;
+            border: 2px solid rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 8px 0;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+            font-weight: bold;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+        
+        .page-frame:hover {
+            transform: scale(1.1);
+        }
+        
+        .page-frame.hit {
+            background: rgba(255,255,255,0.3);
+            color: white;
+            border-color: rgba(255,255,255,0.5);
+            animation: glow 1s ease-in-out;
+        }
+        
+        .page-frame.miss {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border-color: rgba(255,255,255,0.3);
+            animation: glow 1s ease-in-out;
+        }
+        
+        .disk-visual {
+            margin: 25px 0;
+            position: relative;
+            height: 350px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 15px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .disk-track {
+            position: absolute;
+            width: calc(100% - 60px);
+            height: 3px;
+            background: rgba(255,255,255,0.4);
+            top: 50%;
+            left: 30px;
+            border-radius: 2px;
+        }
+        
+        .disk-point {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: var(--primary);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.3s;
+            animation: float 2s ease-in-out infinite;
+            box-shadow: 0 0 15px var(--primary);
+        }
+        
+        .disk-point:hover {
+            transform: translate(-50%, -50%) scale(1.5);
+        }
+        
+        .disk-point.head {
+            background: var(--danger);
+            width: 20px;
+            height: 20px;
+            box-shadow: 0 0 25px var(--danger);
+            animation: glow 1.5s ease-in-out infinite;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 25px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        
+        .stat-card {
+            flex: 1;
+            min-width: 180px;
+            padding: 25px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.3);
+            transition: all 0.3s;
+            animation: fadeIn 1s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(255,255,255,0.3);
+        }
+        
+        .stat-card h3 {
+            font-size: 2.5rem;
+            color: white;
+            text-shadow: 0 0 20px rgba(255,255,255,0.6);
+            margin-bottom: 10px;
+        }
+        
+        .stat-card p {
+            color: rgba(255,255,255,0.8);
+            font-size: 15px;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar { width: 200px; }
+            .main-content { margin-left: 200px; padding: 20px; }
+            .controls { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div id="loginScreen" class="login-page">
+        <div class="login-box">
+            <h1>🖥️ OS Nexus</h1>
+            <p>Operating System Algorithm Simulator</p>
+            <form id="loginForm">
+                <input type="text" id="username" placeholder="Username" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <button type="submit">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="dashboard">
+        <div class="sidebar">
+            <div class="logo">🖥️ OS Nexus</div>
+            <nav>
+                <a href="#" data-module="cpu" class="active">⚡ CPU Scheduling</a>
+                <a href="#" data-module="memory">💾 Memory Management</a>
+                <a href="#" data-module="page">📄 Page Replacement</a>
+                <a href="#" data-module="disk">💿 Disk Scheduling</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button id="themeToggle">🌙 Toggle Theme</button>
+                <a href="#" id="logoutBtn" class="logout">Logout (<span id="userName"></span>)</a>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h1 id="moduleTitle">CPU Scheduling</h1>
+                <button id="exportPDF">📄 Export PDF</button>
+            </div>
+
+            <div id="cpu-module" class="module active">
+                <div class="controls">
+                    <select id="cpuAlgo">
+                        <option value="fcfs">FCFS</option>
+                        <option value="sjf_non_preemptive">SJF (Non-Preemptive)</option>
+                        <option value="sjf_preemptive">SJF (Preemptive)</option>
+                        <option value="round_robin">Round Robin</option>
+                        <option value="priority">Priority</option>
+                    </select>
+                    <input type="number" id="quantum" placeholder="Quantum (RR)" value="2" min="1">
+                    <button id="addProcess">+ Add Process</button>
+                    <button id="runCPU">▶ Run</button>
+                </div>
+                <div id="processInputs">
+                    <div class="process-input">
+                        <input type="text" placeholder="PID" value="P1">
+                        <input type="number" placeholder="Arrival" value="0" min="0">
+                        <input type="number" placeholder="Burst" value="4" min="1">
+                        <input type="number" placeholder="Priority" value="1" min="1">
+                    </div>
+                </div>
+                <div id="cpuResults" class="results"></div>
+            </div>
+
+            <div id="memory-module" class="module">
+                <div class="controls">
+                    <select id="memAlgo">
+                        <option value="first_fit">First Fit</option>
+                        <option value="best_fit">Best Fit</option>
+                        <option value="worst_fit">Worst Fit</option>
+                    </select>
+                    <button id="addBlock">+ Add Block</button>
+                    <button id="addMemProcess">+ Add Process</button>
+                    <button id="runMemory">▶ Run</button>
+                </div>
+                <div id="blockInputs">
+                    <div class="block-input"><input type="number" placeholder="Block Size" value="100" min="1"></div>
+                </div>
+                <div id="memProcessInputs">
+                    <div class="mem-process-input">
+                        <input type="text" placeholder="PID" value="P1">
+                        <input type="number" placeholder="Size" value="50" min="1">
+                    </div>
+                </div>
+                <div id="memResults" class="results"></div>
+            </div>
+
+            <div id="page-module" class="module">
+                <div class="controls">
+                    <select id="pageAlgo">
+                        <option value="fifo">FIFO</option>
+                        <option value="lru">LRU</option>
+                        <option value="optimal">Optimal</option>
+                    </select>
+                    <input type="number" id="frames" placeholder="Frames" value="3" min="1">
+                    <input type="text" id="pageSequence" placeholder="Page Sequence" value="7,0,1,2,0,3,0,4,2,3,0,3,2" style="min-width:300px">
+                    <button id="runPage">▶ Run</button>
+                </div>
+                <div id="pageResults" class="results"></div>
+            </div>
+
+            <div id="disk-module" class="module">
+                <div class="controls">
+                    <select id="diskAlgo">
+                        <option value="sstf">SSTF</option>
+                        <option value="scan">SCAN</option>
+                        <option value="cscan">C-SCAN</option>
+                    </select>
+                    <input type="number" id="headPos" placeholder="Head Position" value="50" min="0">
+                    <input type="number" id="diskSize" placeholder="Disk Size" value="200" min="1">
+                    <input type="text" id="diskRequests" placeholder="Requests" value="82,170,43,140,24,16,190" style="min-width:250px">
+                    <button id="runDisk">▶ Run</button>
+                </div>
+                <div id="diskResults" class="results"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
